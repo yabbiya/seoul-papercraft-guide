@@ -33,7 +33,9 @@ export function createDiorama({ canvas, view = {}, light = [-0.7, 1.1, 0.4], gra
   // ---- 프레임: 상자 크기에서 읽는다. 세계는 처음 크기로 한 번 만들고, 이후 크기 변화는 다시 비율만 맞춘다 ----------
   const box0 = cv.getBoundingClientRect();
   const W0 = Math.max(320, Math.round(box0.width * DPR())), H0 = Math.max(200, Math.round(box0.height * DPR()));
-  const A = W0 / H0, FW = VIEW.across;                    // 프레임 폭(월드 단위, z = 0 기준)
+  // 프레임 폭(월드 단위, z = 0 기준). 세로형 상자(모바일)에서는 폭을 좁혀 명소를 크게 보이고, 남는 세로 공간으로 앞뒤 깊이를 더 보여 준다.
+  const A = W0 / H0, FW = A < 1 ? (VIEW.acrossTall ?? 21) : VIEW.across;
+  if (A < 1) VIEW.focus = VIEW.focusTall ?? VIEW.focus + 0.07;   // 세로형은 아래쪽 빈 땅이 길어지므로 장면 중심을 조금 내린다
   let S = 1, CX = 0, CY = 0;
   function resize() {
     const b = cv.getBoundingClientRect();

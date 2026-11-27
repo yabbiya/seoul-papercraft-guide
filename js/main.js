@@ -9,17 +9,21 @@ const items = [...document.querySelectorAll('[data-diorama]')].map((el) => ({
   id: el.dataset.diorama, el, canvas: el.querySelector('canvas'), H: null, state: 'idle', visible: false, seen: false, opened: false, error: null,
 }));
 
-let queue = Promise.resolve();
+let queue = Promise.resolve(), gen = 0;   // gen: 가로↔세로 전환 때마다 올려서, 그 전에 시작한 빌드 결과는 버린다
 function requestBuild(it) {
   if (it.state !== 'idle') return;
   it.state = 'queued';
+  const myGen = gen;
   queue = queue.then(async () => {
+    if (myGen !== gen) return;
     it.state = 'building'; it.el.classList.add('is-building');
     try {
       const scene = await import(`./scenes/${it.id}.js`);
-      it.H = createDiorama({ canvas: it.canvas, ...scene.options });
-      scene.build(it.H);
-      await it.H.build();
+      const H = createDiorama({ canvas: it.canvas, ...scene.options });
+      scene.build(H);
+      await H.build();
+      if (myGen !== gen) return;
+      it.H = H;
       it.state = 'ready'; it.el.classList.remove('is-building'); it.el.classList.add('is-ready');
       maybeOpen(it); ensureLoop();
     } catch (e) {
@@ -42,6 +46,17 @@ const visIO = new IntersectionObserver((es) => {
   ensureLoop();
 }, { threshold: [0, 0.35] });
 for (const it of items) { nearIO.observe(it.el); visIO.observe(it.el); }
+
+// ---- 상자 비율이 가로형↔세로형으로 바뀌면(화면 회전·창 크기) 그 비율로 다시 오린다 ---------------------------------------
+// 종이 세계는 처음 상자 비율로 한 번 만들기 때문에, 비율이 바뀐 채로 늘이면 그림이 찌그러진다.
+matchMedia('(max-width: 640px)').addEventListener('change', () => {
+  gen++;
+  for (const it of items) {
+    it.H = null; it.state = 'idle'; it.opened = false; it.error = null;
+    it.el.classList.remove('is-building', 'is-ready', 'is-error', 'was-used');
+    nearIO.unobserve(it.el); nearIO.observe(it.el);   // 다시 관찰하면 가까운 것부터 빌드 요청이 다시 들어온다
+  }
+});
 
 // ---- 하나의 루프: 보이는 디오라마만 진행·그리기, 없으면 루프 정지 --------------------------------------------------
 // ?timerloop: 검증용. 창이 가려진 미리보기에서는 requestAnimationFrame이 돌지 않으므로 타이머로 대신 돌린다.

@@ -108,6 +108,10 @@ a { color: var(--accent); }
   .info { grid-template-columns: 1fr; gap: 14px; }
   .courses { grid-template-columns: 1fr; }
 }
+/* 모바일: 가로형은 너무 작아서 세로형(4:5)으로. 엔진이 세로 상자를 보면 보이는 폭을 좁혀 장면을 크게 그린다 */
+@media (max-width: 640px) {
+  .diorama { aspect-ratio: 4 / 5; }
+}
 @media (max-width: 480px) {
   body { font-size: 16px; }
   .diorama-tag { left: 8px; bottom: 8px; font-size: .74rem; }
